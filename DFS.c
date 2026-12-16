@@ -124,7 +124,7 @@ void eightQueen(int row, int n, int *count2) {
 }
 
 //维护结构体
-#include <stdio.h>
+#include<stdio.h>
 #define MAXSIZE 10
 
 typedef struct EightQueen {
@@ -178,51 +178,201 @@ void DFS3(EightQueen *queen, int row) {
 //迷宫：从S节点开始如何找到G节点
 
 //BFS：队列实现：起点入队 → 取队头出队 → 找它的合法邻居入队(按照规则)→ 每个格子只访问一次。
-#define MAX_MAZE_SIZE 10
-int maze[MAX_MAZE_SIZE][MAX_MAZE_SIZE];
-int visited[MAX_MAZE_SIZE][MAX_MAZE_SIZE]={0};
+
+#define MAXROW 10
+#define MAXNUM (10*10)
 
 typedef struct {
-    int front;
-    int tail;
-    int size;
-    int*arr;
-}Queue;
+    int x,y;
+}Cell;
+typedef Cell Elemtype;
 
-void BFS() {
-    Queue q;
-    q.arr = malloc(sizeof(int) * MAX_MAZE_SIZE * MAX_MAZE_SIZE);
-    q.front = 0;
-    q.tail = 0;
+typedef struct{
+    int mat[MAXROW][MAXROW];
+    int row;
+    Elemtype start;
+    Elemtype end;
+} Maze;
 
-    // 起点入队
-    q.arr[q.tail++] = 0;   // 编码 (0,0) = 0*MAX + 0
-    visited[0][0] = 1;
+typedef struct Queue{
+    int count;
+    int front, tail;
+    Elemtype entry[MAXNUM];
+} Queue;
 
-    int dx[4] = {-1, 1, 0, 0};
-    int dy[4] = {0, 0, -1, 1};
-
-    while (q.front < q.tail) {
-        int code = q.arr[q.front++];       // 出队
-        int x = code / MAX_MAZE_SIZE;
-        int y = code % MAX_MAZE_SIZE;
-
-        if (x == MAX_MAZE_SIZE - 1 && y == MAX_MAZE_SIZE - 1) {
-            printf("found\n");
-            return;                        // 到达终点
-        }
-
-        for (int d = 0; d < 4; d++) {
-            int nx = x + dx[d];
-            int ny = y + dy[d];
-
-            if (nx >= 0 && nx < MAX_MAZE_SIZE &&
-                ny >= 0 && ny < MAX_MAZE_SIZE &&
-                maze[nx][ny] == 0 && !visited[nx][ny]) {
-                visited[nx][ny] = 1;       // 入队时立刻标记
-                q.arr[q.tail++] = nx * MAX_MAZE_SIZE + ny;
-                }
-        }
-    }
+void append(Queue *q, Elemtype e) {
+    q->entry[q->tail] = e;
+    q->tail++;
+    q->count++;
 }
 
+// 出队并取出队首：front 后移，count--
+void serve_and_retrieve(Queue *q, Elemtype *e) {
+    *e = q->entry[q->front];
+    q->front++;
+    q->count--;
+}
+
+// 判空
+bool empty(Queue *q) {
+    return q->count == 0;
+}
+
+int direc[4][2] = {{1,0},{0,-1},{-1,0},{0,1}};
+
+bool visited[MAXROW][MAXROW];
+
+//坐标不越界
+bool legal_cell(int row, Elemtype cell) {
+    return cell.x >= 0 && cell.x < row &&
+           cell.y >= 0 && cell.y < row;
+}
+
+bool BFS(Maze*L,Queue*q) {
+    append(q,L->start);
+    visited[L->start.x][L->start.y]=true;
+
+    while (!empty(q)) {
+        Elemtype cell;
+        serve_and_retrieve(q, &cell);
+        if(cell.x == L->end.x && cell.y == L->end.y) {
+            return true;
+        }
+        for(int i=0; i<4; i++){
+            Elemtype neighbor_cell;
+            neighbor_cell.x = cell.x + direc[i][0];
+            neighbor_cell.y = cell.y + direc[i][1]; //计算邻居节点坐标
+            if(legal_cell(L->row, neighbor_cell) && L->mat[neighbor_cell.x][neighbor_cell.y]==0 && visited[neighbor_cell.x][neighbor_cell.y]==false){
+                //如果符合条件（坐标不越界，通路，未访问过），则入队且标记访问。
+                append(q, neighbor_cell);
+                visited[neighbor_cell.x][neighbor_cell.y] = true;
+            }
+        }
+    }
+    return false;
+}
+
+//DFS:深度优先遍历
+//回溯法&剪枝；递归&栈
+#include<stdio.h>
+#define MAXROW 10
+
+typedef struct {
+    int x,y;
+    int di;
+}Cell2;
+typedef Cell2 Elemtype2;
+
+typedef struct {
+    int maze[MAXROW][MAXROW];
+    int row;
+    Elemtype2 start;
+    Elemtype2 end;
+}Maze2;
+
+typedef struct {
+    Elemtype2*data;
+    int top;
+    int size;
+}stack;
+
+int direct[4][2]={{1,0},{0,-1},{-1,0},{0,1}};
+bool visited2[MAXROW][MAXROW];
+
+//栈操作
+void initStack(stack*s,int size) {
+    s->data=(Elemtype2*)malloc(sizeof(Elemtype2)*size);
+    s->top=-1;
+    s->size=size;
+}
+
+bool empty2(stack*s) {
+    return s->top==-1;
+}
+
+void push(stack *s, Elemtype2 e) {
+    s->data[++s->top] = e;
+}
+
+void pop(stack *s) {
+    s->top--;
+}
+
+void top(stack *s, Elemtype2 *e) {
+    *e = s->data[s->top];
+}
+
+void changeDirec(stack *s) {
+    s->data[s->top].di++;
+}
+
+//cell是否合法
+bool legal_cell2(int row, Elemtype2 cell) {
+    return cell.x >= 0 && cell.x < row &&
+           cell.y >= 0 && cell.y < row;
+}
+
+//栈：DFS
+bool DFS4(Maze2 L,stack*ss) {
+    push(ss,L.start);
+
+    while (!empty2(ss)) {
+        Elemtype2 cur_cell;
+        top(ss,&cur_cell);
+
+        if (cur_cell.di<=3) {
+            int i=cur_cell.di;
+            changeDirec(ss);
+
+            Elemtype2 new_cell;
+            new_cell.x = cur_cell.x + direc[i][0];
+            new_cell.y = cur_cell.y + direc[i][1];
+            new_cell.di = 0;
+
+            if (legal_cell2(L.row, new_cell) &&L.maze[new_cell.x][new_cell.y] == 0 &&!visited[new_cell.x][new_cell.y]) {
+
+                push(ss, new_cell);
+                visited[new_cell.x][new_cell.y] = true;
+
+                if (new_cell.x == L.end.x && new_cell.y == L.end.y) {
+                    return true; // 找到出口
+                }
+            }
+        }
+        else {
+            pop(ss); // 四个方向都试完，回溯
+        }
+    }
+    return false;
+}
+
+void printTrace(stack *s) {
+    for (int i = 0; i <= s->top; i++) {
+        printf("(%d,%d) ", s->data[i].x, s->data[i].y);
+    }
+    printf("\n");
+}
+
+//递归实现DFS
+bool DFS5(Maze2*L,Elemtype2 e) {
+    if(e.x == L->end.x && e.y == L->end.y){
+        return true;
+    }
+    for (int i = 0; i < 4; i++) { // 下、左、上、右
+        Elemtype2 new_e;
+        new_e.x = e.x + direc[i][0];
+        new_e.y = e.y + direc[i][1];
+
+        if (legal_cell2(L->row, new_e) &&
+            L->maze[new_e.x][new_e.y] == 0 &&
+            visited2[new_e.x][new_e.y] == false) {
+
+            visited2[new_e.x][new_e.y] = true;
+
+            if (DFS5(L, new_e) == true) {
+                return true;
+            }
+            }
+    }
+    return false;
+}
