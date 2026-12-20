@@ -376,3 +376,86 @@ bool DFS5(Maze2*L,Elemtype2 e) {
     }
     return false;
 }
+
+//5:解数独问题:区分迷宫遍历四个方向
+bool islegal(char **board, int n, int x, int y, char num) {
+    // 整列
+    for (int i = 0; i < n; i++) {
+        if (i != x && board[i][y] == num) return false;
+    }
+    // 整行
+    for (int j = 0; j < n; j++) {
+        if (j != y && board[x][j] == num) return false;
+    }
+    // 3x3 宫
+    int sx = (x / 3) * 3;
+    int sy = (y / 3) * 3;
+    for (int i = sx; i < sx + 3; i++) {
+        for (int j = sy; j < sy + 3; j++) {
+            if ((i != x || j != y) && board[i][j] == num) return false;
+        }
+    }
+    return true;
+}
+
+bool dfs(char **board, int n, int pos) {
+    if (pos == n * n) return true; // 81格都填完
+
+    int x = pos / n;
+    int y = pos % n;
+
+    if (board[x][y] != '.') {
+        return dfs(board, n, pos + 1); // 已有数字，跳过
+    }
+
+    for (char c = '1'; c <= '9'; c++) {
+        if (islegal(board, n, x, y, c)) {
+            board[x][y] = c;
+            if (dfs(board, n, pos + 1)) return true;//函数语意明确，返回bool，一路返回回去
+            board[x][y] = '.'; // 回溯
+        }
+    }
+    return false;
+}
+
+void solveSudoku(char **board, int boardSize, int *boardColSize) {
+    dfs(board, boardSize, 0);
+}
+
+//6:分割回文串
+//辅助判断函数写外面
+bool isPalindrome(char *s, int l, int r) {
+    while (l < r) {
+        if (s[l] != s[r]) return false;
+        l++;
+        r--;
+    }
+    return true;
+}
+
+void dfs(char *s, int n, int start,char **path, int len,char ***ret, int *retSize, int **colSizes) {
+    if (start == n) {
+        ret[*retSize] = malloc(sizeof(char*) * len);
+        for (int i = 0; i < len; i++) {
+            int segLen = strlen(path[i]);
+            ret[*retSize][i] = malloc(segLen + 1);
+            strcpy(ret[*retSize][i], path[i]);
+        }
+        (*colSizes)[*retSize] = len;
+        (*retSize)++;
+        return;
+    }
+
+    for (int end = start; end < n; end++) {
+        if (isPalindrome(s, start, end)) {
+            int segLen = end - start + 1;
+            char *seg = malloc(segLen + 1);
+            strncpy(seg, s + start, segLen);
+            seg[segLen] = '\0';
+
+            path[len] = seg;
+            dfs(s, n, end + 1, path, len + 1, ret, retSize, colSizes);
+            free(seg);//回溯
+        }
+    }
+}
